@@ -58,6 +58,11 @@ private struct DispatchMenuView: View {
                     Text(model.statusTitle)
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                    if let battery = model.batteryDescription, let symbol = model.batterySymbol {
+                        Label(battery, systemImage: symbol)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 Spacer()
                 Button(model.isEnabled ? "Turn Off" : "Turn On") {

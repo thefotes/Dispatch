@@ -17,6 +17,7 @@ public final class FakePadDevice: PadDevice, @unchecked Sendable {
     private var connectionCount = 0
     private var healthCheckCount = 0
     private var presentations: [PadPresentation] = []
+    private var status = PadStatus.unknown
 
     public init() {}
 
@@ -40,10 +41,11 @@ public final class FakePadDevice: PadDevice, @unchecked Sendable {
         lock.withLock { connected = false }
     }
 
-    public func checkHealth() async throws {
+    public func checkHealth() async throws -> PadStatus {
         try lock.withLock {
             healthCheckCount += 1
             if let healthCheckError { throw healthCheckError }
+            return status
         }
     }
 
@@ -68,6 +70,11 @@ public final class FakePadDevice: PadDevice, @unchecked Sendable {
 
     public func setHealthCheckError(_ error: FakePadError?) {
         lock.withLock { healthCheckError = error }
+    }
+
+    /// The status later health checks report.
+    public func setStatus(_ status: PadStatus) {
+        lock.withLock { self.status = status }
     }
 
     public func setPresentationError(_ error: FakePadError?) {

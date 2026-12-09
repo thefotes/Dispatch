@@ -422,6 +422,8 @@ HeartbeatWake(t) ==
 \* Resumes from `await pad.checkHealth()`. It succeeds only while connected;
 \* it may fail at any time (the pad was unplugged). A cancelled check may
 \* also end with CancellationError.
+\* A successful check also records the status the pad reported, in the same
+\* segment and only while running; the model does not track that status.
 HeartbeatChecked(t) ==
     /\ kind[t] = "heartbeat"
     /\ tpc[t] = "checking"

@@ -70,8 +70,22 @@ public actor CreatorMicroDriver: PadDevice {
         eventBroadcast.finishCurrentSubscribers()
     }
 
-    public func checkHealth() async throws {
-        _ = try await deviceStatus()
+    public func checkHealth() async throws -> PadStatus {
+        Self.padStatus(from: try await deviceStatus())
+    }
+
+    /// Reads a `device.status` result. A field that is missing or of an
+    /// unexpected type is reported as unknown rather than failing the health
+    /// check, since the pad answered.
+    public static func padStatus(from result: JSONValue?) -> PadStatus {
+        guard case let .object(fields)? = result else { return .unknown }
+        let battery: Int? = switch fields["battery"] {
+        case let .integer(value)?: value
+        case let .number(value)? where value.isFinite: Int(value.rounded())
+        default: nil
+        }
+        let charging: Bool? = if case let .boolean(value)? = fields["is_charging"] { value } else { nil }
+        return PadStatus(batteryPercentage: battery, isCharging: charging)
     }
 
     public func apply(_ presentation: PadPresentation) async throws {

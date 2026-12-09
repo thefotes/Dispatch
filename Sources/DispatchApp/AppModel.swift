@@ -69,6 +69,26 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// The pad's battery, as the menu shows it, or nil while the pad has not
+    /// reported a charge on its current connection.
+    var batteryDescription: String? {
+        guard let status = snapshot.padStatus, let percentage = status.batteryPercentage else { return nil }
+        return status.isCharging == true ? "Battery \(percentage)%, charging" : "Battery \(percentage)%"
+    }
+
+    /// An SF Symbol for the battery, in the quarter steps the symbols offer.
+    var batterySymbol: String? {
+        guard let status = snapshot.padStatus, let percentage = status.batteryPercentage else { return nil }
+        if status.isCharging == true { return "battery.100percent.bolt" }
+        return switch percentage {
+        case ..<13: "battery.0percent"
+        case ..<38: "battery.25percent"
+        case ..<63: "battery.50percent"
+        case ..<88: "battery.75percent"
+        default: "battery.100percent"
+        }
+    }
+
     var statusSymbol: String {
         switch snapshot.phase {
         case .operational: "circle.grid.3x3.fill"

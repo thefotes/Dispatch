@@ -93,6 +93,20 @@ pressed then released. Moving the joystick also sent `kb.radial` with `a`
 keymap's sectors), `d` (0 to 1), and fields `s`, `l`, `p`, and `o` whose
 meanings are unknown.
 
+Observed on 2026-12-09 (firmware 0.6.2), with the pad connected over USB:
+`device.status` with no parameters returned
+
+```json
+{"battery": 15, "is_charging": true, "layer_index": 1, "profile_index": 0, "version": "0.6.2"}
+```
+
+Dispatch reads `battery` as the charge in percent and `is_charging` as
+whether it is charging, and shows them in its menu. It calls `device.status`
+for every health check, so it reads them on each heartbeat. Whether
+`battery` is a percentage, rather than another scale that read 15 at that
+moment, has not been confirmed against another reading. The result over
+Bluetooth, and `is_charging` while unplugged, have not been observed.
+
 Firmware 0.6.2 rejects an `fs.read` whose file is named by `path` with
 `Missing file parameter`. `fs.list` returns an array of `{name, size}`
 objects; the observed files are `keymap.json` and `smart_actions.json`.
@@ -236,6 +250,8 @@ pad therefore has twelve physical keys.
 
 - No method for deleting a file has been observed. The probe's
   `dispatch-probe-test.json` stays on the pad that ran `fs-write-test`.
+- Whether `device.status`'s `battery` is a percentage, and what
+  `device.status` returns over Bluetooth or while unplugged.
 - `device.status` reported `layer_index: 1` while the first layer (id 0) was
   active, so its numbering may start at 1.
 - Whether switch 12 has a light at all: thread 12 lit nothing.
