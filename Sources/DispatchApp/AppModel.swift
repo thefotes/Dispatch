@@ -51,6 +51,7 @@ final class AppModel: ObservableObject {
     private let herdrPollInterval: Duration
     private let presentationRenderer = HerdrPresentationRenderer()
     private var snapshotTask: Task<Void, Never>?
+    private let openURL: @MainActor (URL) -> Void
     private var herdrStateTask: Task<Void, Never>?
     private var herdrPollTask: Task<Void, Never>?
 
@@ -122,9 +123,11 @@ final class AppModel: ObservableObject {
         tunnels providedTunnels: SSHHerdrTunnels? = nil,
         herdr providedHerdr: HerdrAdapter? = nil,
         runtime providedRuntime: DispatchRuntime? = nil,
-        herdrPollInterval: Duration = .seconds(2.5)
+        herdrPollInterval: Duration = .seconds(2.5),
+        openURL: @escaping @MainActor (URL) -> Void = { _ = NSWorkspace.shared.open($0) }
     ) {
         self.inputMonitoringRequester = inputMonitoringRequester
+        self.openURL = openURL
         self.herdrPollInterval = herdrPollInterval
         let keymapPreference = KeymapSetupPreference(defaults: defaults)
         self.keymapPreference = keymapPreference
@@ -277,10 +280,15 @@ final class AppModel: ObservableObject {
         inputMonitoringPermission = await inputMonitoringRequester.check()
     }
 
-    /// Prompts for Input Monitoring only when the grant is missing, mirroring
-    /// how the Accessibility flow works.
+    /// Prompts for Input Monitoring only when the grant is missing. macOS
+    /// shows its prompt only the first time an app asks; after that the
+    /// request is refused silently, so a refusal opens the Input Monitoring
+    /// settings instead, as the Accessibility request does on its own.
     func requestInputMonitoringPermission() async {
         inputMonitoringPermission = await inputMonitoringRequester.requestIfNeeded()
+        if inputMonitoringPermission == .denied {
+            openInputMonitoringSettings()
+        }
     }
 
     private static let inputMonitoringSettingsURL = URL(
@@ -289,7 +297,7 @@ final class AppModel: ObservableObject {
 
     func openInputMonitoringSettings() {
         guard let url = Self.inputMonitoringSettingsURL else { return }
-        NSWorkspace.shared.open(url)
+        openURL(url)
     }
 
     func revealConfigurationFolder() {

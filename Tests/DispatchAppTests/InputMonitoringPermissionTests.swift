@@ -32,11 +32,13 @@ private actor FakeInputMonitoringRequester: InputMonitoringPermissionRequesting 
 final class InputMonitoringPermissionTests: XCTestCase {
     func testRequestPromptsOnlyWhenDenied() async {
         let requester = FakeInputMonitoringRequester(checkResult: .denied, requestResult: .granted)
-        let model = AppModel(inputMonitoringRequester: requester)
+        var opened: [URL] = []
+        let model = AppModel(inputMonitoringRequester: requester, openURL: { opened.append($0) })
 
         await model.requestInputMonitoringPermission()
 
         XCTAssertEqual(model.inputMonitoringPermission, .granted)
+        XCTAssertEqual(opened, [], "A granted request needs no settings")
         let counts = await (requester.checkCount, requester.requestCount)
         XCTAssertEqual(counts.0, 1)
         XCTAssertEqual(counts.1, 1)
@@ -54,13 +56,17 @@ final class InputMonitoringPermissionTests: XCTestCase {
         XCTAssertEqual(counts.1, 0)
     }
 
-    func testDeniedRequestKeepsPermissionDenied() async {
+    func testDeniedRequestKeepsPermissionDeniedAndOpensSettings() async {
         let requester = FakeInputMonitoringRequester(checkResult: .denied, requestResult: .denied)
-        let model = AppModel(inputMonitoringRequester: requester)
+        var opened: [URL] = []
+        let model = AppModel(inputMonitoringRequester: requester, openURL: { opened.append($0) })
 
         await model.requestInputMonitoringPermission()
 
         XCTAssertEqual(model.inputMonitoringPermission, .denied)
+        XCTAssertEqual(opened.map(\.absoluteString), [
+            "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent"
+        ])
         let counts = await (requester.checkCount, requester.requestCount)
         XCTAssertEqual(counts.0, 1)
         XCTAssertEqual(counts.1, 1)
