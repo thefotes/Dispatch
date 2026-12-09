@@ -4,6 +4,8 @@ import IOKit.hid
 public enum InputMonitoringPermission: Sendable, Equatable {
     case granted
     case denied
+    /// The app has never asked, so a request shows the system prompt.
+    case undetermined
 }
 
 /// Input Monitoring is a process-wide TCC grant, so callers can check and
@@ -22,7 +24,11 @@ public struct IOHIDInputMonitoringPermissionRequester: InputMonitoringPermission
 
     public func check() async -> InputMonitoringPermission {
         await MainActor.run {
-            IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted ? .granted : .denied
+            switch IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) {
+            case kIOHIDAccessTypeGranted: .granted
+            case kIOHIDAccessTypeUnknown: .undetermined
+            default: .denied
+            }
         }
     }
 
@@ -38,7 +44,7 @@ extension InputMonitoringPermissionRequesting {
     /// calls never re-raise the system dialog.
     public func requestIfNeeded() async -> InputMonitoringPermission {
         let current = await check()
-        guard current == .denied else { return current }
+        guard current != .granted else { return current }
         return await request()
     }
 }

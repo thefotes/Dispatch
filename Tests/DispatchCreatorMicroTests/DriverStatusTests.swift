@@ -47,6 +47,10 @@ final class DriverStatusTests: XCTestCase {
             CreatorMicroDriver.padStatus(from: .object(["battery": .number(-3)])).batteryPercentage,
             0
         )
+        XCTAssertEqual(
+            CreatorMicroDriver.padStatus(from: .object(["battery": .number(1e20)])).batteryPercentage,
+            100
+        )
     }
 }
 

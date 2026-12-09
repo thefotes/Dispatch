@@ -19,7 +19,7 @@ final class AppModelBatteryTests: XCTestCase {
         defer { Task { await model.stop() } }
         try await waitUntil { model.batteryDescription != nil }
         XCTAssertEqual(model.batteryDescription, "Battery 15%, charging")
-        XCTAssertEqual(model.batterySymbol, "battery.100percent.bolt")
+        XCTAssertEqual(model.batterySymbol, "battery.25percent")
 
         pad.setStatus(PadStatus(batteryPercentage: 40, isCharging: false))
         try await waitUntil { model.batteryDescription == "Battery 40%" }
@@ -35,6 +35,7 @@ final class AppModelBatteryTests: XCTestCase {
         await model.start()
         defer { Task { await model.stop() } }
         try await waitUntil { model.snapshot.padStatus != nil }
+        XCTAssertEqual(model.snapshot.padStatus, PadStatus(isCharging: true))
         XCTAssertNil(model.batteryDescription)
         XCTAssertNil(model.batterySymbol)
     }

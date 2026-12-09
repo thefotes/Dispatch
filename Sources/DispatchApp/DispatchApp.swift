@@ -90,7 +90,7 @@ private struct DispatchMenuView: View {
             configurationSection
             Divider()
 
-            if model.inputMonitoringPermission == .denied {
+            if model.inputMonitoringPermission != .granted {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Input Monitoring is needed to talk to the pad.")
                         .font(.caption)

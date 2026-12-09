@@ -77,10 +77,11 @@ final class AppModel: ObservableObject {
         return status.isCharging == true ? "Battery \(percentage)%, charging" : "Battery \(percentage)%"
     }
 
-    /// An SF Symbol for the battery, in the quarter steps the symbols offer.
+    /// An SF Symbol for the battery's charge, in the quarter steps the
+    /// symbols offer. Charging is left to the description: the only charging
+    /// symbol shows a full battery.
     var batterySymbol: String? {
         guard let status = snapshot.padStatus, let percentage = status.batteryPercentage else { return nil }
-        if status.isCharging == true { return "battery.100percent.bolt" }
         return switch percentage {
         case ..<13: "battery.0percent"
         case ..<38: "battery.25percent"
@@ -281,12 +282,18 @@ final class AppModel: ObservableObject {
     }
 
     /// Prompts for Input Monitoring only when the grant is missing. macOS
-    /// shows its prompt only the first time an app asks; after that the
-    /// request is refused silently, so a refusal opens the Input Monitoring
-    /// settings instead, as the Accessibility request does on its own.
+    /// shows its prompt only while the app has never asked; once it has been
+    /// denied, a request is refused silently, so it opens the Input
+    /// Monitoring settings instead, as the Accessibility request does on its
+    /// own.
     func requestInputMonitoringPermission() async {
-        inputMonitoringPermission = await inputMonitoringRequester.requestIfNeeded()
-        if inputMonitoringPermission == .denied {
+        let before = await inputMonitoringRequester.check()
+        guard before != .granted else {
+            inputMonitoringPermission = before
+            return
+        }
+        inputMonitoringPermission = await inputMonitoringRequester.request()
+        if inputMonitoringPermission != .granted, before == .denied {
             openInputMonitoringSettings()
         }
     }

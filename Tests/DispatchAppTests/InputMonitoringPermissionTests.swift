@@ -44,6 +44,21 @@ final class InputMonitoringPermissionTests: XCTestCase {
         XCTAssertEqual(counts.1, 1)
     }
 
+    /// A request the app has never made shows the system prompt, so the
+    /// settings must not open on top of it.
+    func testFirstRequestLeavesThePromptToMacOS() async {
+        let requester = FakeInputMonitoringRequester(checkResult: .undetermined, requestResult: .denied)
+        var opened: [URL] = []
+        let model = AppModel(inputMonitoringRequester: requester, openURL: { opened.append($0) })
+
+        await model.requestInputMonitoringPermission()
+
+        XCTAssertEqual(model.inputMonitoringPermission, .denied)
+        XCTAssertEqual(opened, [])
+        let requestCount = await requester.requestCount
+        XCTAssertEqual(requestCount, 1)
+    }
+
     func testRequestSkipsPromptWhenAlreadyGranted() async {
         let requester = FakeInputMonitoringRequester(checkResult: .granted, requestResult: .granted)
         let model = AppModel(inputMonitoringRequester: requester)

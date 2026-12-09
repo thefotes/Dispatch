@@ -81,7 +81,8 @@ public actor CreatorMicroDriver: PadDevice {
         guard case let .object(fields)? = result else { return .unknown }
         let battery: Int? = switch fields["battery"] {
         case let .integer(value)?: value
-        case let .number(value)? where value.isFinite: Int(value.rounded())
+        // Clamp before converting: Int traps on a double beyond its range.
+        case let .number(value)? where value.isFinite: Int(min(max(value, 0), 100).rounded())
         default: nil
         }
         let charging: Bool? = if case let .boolean(value)? = fields["is_charging"] { value } else { nil }
