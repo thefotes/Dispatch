@@ -687,7 +687,7 @@ private final class GatedConnectPad: PadDevice, @unchecked Sendable {
         lock.withLock { connected = false }
     }
 
-    func checkHealth() async throws {}
+    func checkHealth() async throws -> PadStatus { .unknown }
 
     func apply(_ presentation: PadPresentation) async throws {}
 
@@ -737,7 +737,7 @@ private final class TimedFailingPad: PadDevice, @unchecked Sendable {
     }
 
     func disconnect() async {}
-    func checkHealth() async throws {}
+    func checkHealth() async throws -> PadStatus { .unknown }
     func apply(_ presentation: PadPresentation) async throws {}
 
     func attempts() -> [ContinuousClock.Instant] {

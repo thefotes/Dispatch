@@ -51,6 +51,7 @@ final class AppModel: ObservableObject {
     private let herdrPollInterval: Duration
     private let presentationRenderer = HerdrPresentationRenderer()
     private var snapshotTask: Task<Void, Never>?
+    private let openURL: @MainActor (URL) -> Void
     private var herdrStateTask: Task<Void, Never>?
     private var herdrPollTask: Task<Void, Never>?
 
@@ -66,6 +67,27 @@ final class AppModel: ObservableObject {
         case .operational: "Connected"
         case .degraded: "Needs attention"
         case .stopping: "Stopping"
+        }
+    }
+
+    /// The pad's battery, as the menu shows it, or nil while the pad has not
+    /// reported a charge on its current connection.
+    var batteryDescription: String? {
+        guard let status = snapshot.padStatus, let percentage = status.batteryPercentage else { return nil }
+        return status.isCharging == true ? "Battery \(percentage)%, charging" : "Battery \(percentage)%"
+    }
+
+    /// An SF Symbol for the battery's charge, in the quarter steps the
+    /// symbols offer. Charging is left to the description: the only charging
+    /// symbol shows a full battery.
+    var batterySymbol: String? {
+        guard let status = snapshot.padStatus, let percentage = status.batteryPercentage else { return nil }
+        return switch percentage {
+        case ..<13: "battery.0percent"
+        case ..<38: "battery.25percent"
+        case ..<63: "battery.50percent"
+        case ..<88: "battery.75percent"
+        default: "battery.100percent"
         }
     }
 
@@ -102,9 +124,11 @@ final class AppModel: ObservableObject {
         tunnels providedTunnels: SSHHerdrTunnels? = nil,
         herdr providedHerdr: HerdrAdapter? = nil,
         runtime providedRuntime: DispatchRuntime? = nil,
-        herdrPollInterval: Duration = .seconds(2.5)
+        herdrPollInterval: Duration = .seconds(2.5),
+        openURL: @escaping @MainActor (URL) -> Void = { _ = NSWorkspace.shared.open($0) }
     ) {
         self.inputMonitoringRequester = inputMonitoringRequester
+        self.openURL = openURL
         self.herdrPollInterval = herdrPollInterval
         let keymapPreference = KeymapSetupPreference(defaults: defaults)
         self.keymapPreference = keymapPreference
@@ -257,10 +281,21 @@ final class AppModel: ObservableObject {
         inputMonitoringPermission = await inputMonitoringRequester.check()
     }
 
-    /// Prompts for Input Monitoring only when the grant is missing, mirroring
-    /// how the Accessibility flow works.
+    /// Prompts for Input Monitoring only when the grant is missing. macOS
+    /// shows its prompt only while the app has never asked; once it has been
+    /// denied, a request is refused silently, so it opens the Input
+    /// Monitoring settings instead, as the Accessibility request does on its
+    /// own.
     func requestInputMonitoringPermission() async {
-        inputMonitoringPermission = await inputMonitoringRequester.requestIfNeeded()
+        let before = await inputMonitoringRequester.check()
+        guard before != .granted else {
+            inputMonitoringPermission = before
+            return
+        }
+        inputMonitoringPermission = await inputMonitoringRequester.request()
+        if inputMonitoringPermission != .granted, before == .denied {
+            openInputMonitoringSettings()
+        }
     }
 
     private static let inputMonitoringSettingsURL = URL(
@@ -269,7 +304,7 @@ final class AppModel: ObservableObject {
 
     func openInputMonitoringSettings() {
         guard let url = Self.inputMonitoringSettingsURL else { return }
-        NSWorkspace.shared.open(url)
+        openURL(url)
     }
 
     func revealConfigurationFolder() {

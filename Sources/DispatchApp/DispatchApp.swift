@@ -58,6 +58,11 @@ private struct DispatchMenuView: View {
                     Text(model.statusTitle)
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                    if let battery = model.batteryDescription, let symbol = model.batterySymbol {
+                        Label(battery, systemImage: symbol)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 Spacer()
                 Button(model.isEnabled ? "Turn Off" : "Turn On") {
@@ -85,7 +90,7 @@ private struct DispatchMenuView: View {
             configurationSection
             Divider()
 
-            if model.inputMonitoringPermission == .denied {
+            if model.inputMonitoringPermission != .granted {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Input Monitoring is needed to talk to the pad.")
                         .font(.caption)

@@ -18,6 +18,9 @@ public actor DispatchRuntime {
     /// The lighting most recently asked for, kept so the heartbeat can write
     /// it again after a failed write.
     private var requestedPresentation: PadPresentation?
+    /// What the pad reported at its last health check on the current
+    /// connection. Every published snapshot carries it.
+    private var padStatus: PadStatus?
 
     /// What the runtime is doing with the pad. Each case holds the tasks that
     /// belong to it, so a task can only exist in the state that owns it and
@@ -136,6 +139,7 @@ public actor DispatchRuntime {
     }
 
     private func beginConsumingEvents() {
+        padStatus = nil
         publish(phase: .operational, issue: nil)
         // A fresh subscription per connection: this task is cancelled on
         // device loss and stop, which permanently ends the stream it iterates.
@@ -192,6 +196,7 @@ public actor DispatchRuntime {
         resolver = nil
         configuration = nil
         requestedPresentation = nil
+        padStatus = nil
         lifecycle = .idle
         publish(phase: .disabled, issue: nil)
     }
@@ -364,7 +369,8 @@ public actor DispatchRuntime {
             do {
                 try await Task.sleep(for: heartbeatInterval)
                 guard !Task.isCancelled else { return }
-                try await pad.checkHealth()
+                let status = try await pad.checkHealth()
+                recordPadStatus(status)
                 await retryFailedPresentation()
             } catch is CancellationError {
                 return
@@ -373,6 +379,15 @@ public actor DispatchRuntime {
                 return
             }
         }
+    }
+
+    /// Runs on the heartbeat task, so cancellation here means the connection
+    /// it checked has ended and the status no longer describes the pad. It
+    /// publishes only a change, since every snapshot makes AppModel refresh.
+    private func recordPadStatus(_ status: PadStatus) {
+        guard !Task.isCancelled, lifecycle.isRunning, status != padStatus else { return }
+        padStatus = status
+        publish(phase: snapshot.phase, issue: snapshot.issue)
     }
 
     /// Runs on the heartbeat task, so cancellation here means the connection
@@ -391,6 +406,7 @@ public actor DispatchRuntime {
         Log.logger.error("Lost the pad: \(String(describing: error), privacy: .private).")
         events.cancel()
         heartbeat.cancel()
+        padStatus = nil
         publish(phase: .degraded, issue: .device(String(describing: error)))
         scheduleReconnect(disconnectingFirst: true)
     }
@@ -413,7 +429,8 @@ public actor DispatchRuntime {
             phase: phase,
             issue: issue,
             processedEventCount: processedEventCount ?? snapshot.processedEventCount,
-            configurationVersion: configurationVersion ?? snapshot.configurationVersion
+            configurationVersion: configurationVersion ?? snapshot.configurationVersion,
+            padStatus: padStatus
         )
         snapshotContinuation.yield(snapshot)
     }
