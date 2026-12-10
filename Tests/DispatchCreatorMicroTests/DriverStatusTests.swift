@@ -10,6 +10,13 @@ final class DriverStatusTests: XCTestCase {
         {"battery":15,"is_charging":true,"layer_index":1,"profile_index":0,"version":"0.6.2"}
         """
 
+    /// The result the same pad returned on USB on 2026-12-10 after updating
+    /// to firmware 0.7.0, which added `name`.
+    private static let observedFirmware070Status = """
+        {"battery":73,"is_charging":true,"layer_index":1,"name":"Creator Micro 2",\
+        "profile_index":0,"version":"0.7.0"}
+        """
+
     func testHealthCheckReportsTheBatteryThePadAnswersWith() async throws {
         let transport = StatusAnsweringTransport(result: Self.observedUSBStatus)
         let driver = CreatorMicroDriver(transport: transport, identity: DeviceIdentity(rawValue: "pad"))
@@ -20,6 +27,17 @@ final class DriverStatusTests: XCTestCase {
         XCTAssertEqual(status, PadStatus(batteryPercentage: 15, isCharging: true))
         let methods = await transport.requestedMethods()
         XCTAssertEqual(methods, ["device.status"])
+        await driver.disconnect()
+    }
+
+    func testHealthCheckReadsTheFirmware070Status() async throws {
+        let transport = StatusAnsweringTransport(result: Self.observedFirmware070Status)
+        let driver = CreatorMicroDriver(transport: transport, identity: DeviceIdentity(rawValue: "pad"))
+        try await driver.connect()
+
+        let status = try await driver.checkHealth()
+
+        XCTAssertEqual(status, PadStatus(batteryPercentage: 73, isCharging: true))
         await driver.disconnect()
     }
 
