@@ -4,8 +4,8 @@ This document records observed facts needed to interoperate with the device.
 It is an implementation input, not a description of any previous program.
 
 Every statement below is an observation on a Creator Micro 2 (firmware
-0.6.2), the behavior of working code on that hardware, or Dispatch's own
-design choice, and says which.
+0.6.2 unless it says 0.7.0), the behavior of working code on that hardware,
+or Dispatch's own design choice, and says which.
 
 ## HID transport
 
@@ -121,6 +121,31 @@ On 2026-09-24 (firmware 0.6.2), `fs.write` also overwrote the existing
 `keymap.json` (about 2 KB) and `keymap.dispatch-backup.json`: each write was
 followed by an `fs.read` whose `data` decoded to the same JSON, and the pad
 used the new first-layer bindings at once, without a reconnect.
+
+## Firmware 0.7.0
+
+Observed on 2026-12-10 after updating the pad from 0.6.2 to 0.7.0 with Work
+Louder's Input app (1.2.0), over USB:
+
+- `sys.version` returned `{"version": "0.7.0"}`.
+- `device.status` returned the same fields as on 0.6.2 plus `name`:
+
+  ```json
+  {"battery": 73, "is_charging": true, "layer_index": 1, "name": "Creator Micro 2", "profile_index": 0, "version": "0.7.0"}
+  ```
+
+- The update kept the files on the pad: `fs.list` still listed
+  `keymap.json`, `keymap.dispatch-backup.json`, `smart_actions.json` and
+  `dispatch-probe-test.json`.
+- `fs.write` and `fs.read` of `dispatch-probe-test.json` round-tripped as on
+  0.6.2, without the new `fs.txbegin` or `fs.txcommit`.
+- The probe's `keymap-prepare` verified the keymap and preserved the backup,
+  and `light-test` lit key 0 and cleared it.
+
+The 0.7.0 image also names methods not seen on 0.6.2, among them
+`device.name`, `fs.txbegin`, `fs.txcommit`, `fs.rmdir`, `pm.config` and
+`pm.state`. Dispatch does not call them, and their parameters have not been
+observed.
 
 ## Lighting
 

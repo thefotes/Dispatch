@@ -34,7 +34,7 @@ first, so you can restore it (see [The keymap](#the-keymap)).
 
 ## Requirements
 
-- A Creator Micro 2 (tested with firmware 0.6.2), connected with USB-C or, on
+- A Creator Micro 2 (tested with firmware 0.6.2 and 0.7.0), connected with USB-C or, on
   the wireless model, Bluetooth.
 - macOS 14 or later.
 - [Herdr](https://herdr.dev) 0.9.1 or later, running in
